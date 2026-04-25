@@ -13,6 +13,7 @@ import re
 import subprocess
 import sys
 import threading
+import time
 import tkinter as tk
 from datetime import datetime
 from pathlib import Path
@@ -602,20 +603,37 @@ class DataExtractorGUI:
             messagebox.showerror("错误", f"计算失败: {exc}")
 
     @staticmethod
-    def fermat_factor(n: int):
+    def fermat_factor(n: int, max_iterations: int = 1_000_000, max_seconds: float = 3.0):
         from math import isqrt
+
+        if n <= 1:
+            raise ValueError("n 必须大于 1")
+        if n % 4 == 2:
+            raise ValueError("n % 4 == 2 时不存在整数平方差分解")
+        if n % 2 == 0:
+            raise ValueError("Fermat 分解仅支持奇数 n")
+        if max_iterations <= 0:
+            raise ValueError("max_iterations 必须大于 0")
+        if max_seconds <= 0:
+            raise ValueError("max_seconds 必须大于 0")
 
         a = isqrt(n)
         if a * a < n:
             a += 1
-        while True:
+        start = time.monotonic()
+        for _ in range(max_iterations):
+            if time.monotonic() - start > max_seconds:
+                raise TimeoutError("Fermat 分解超时，请确认 n 是否适合该方法")
             b2 = a * a - n
             b = isqrt(b2)
             if b * b == b2:
                 p = a - b
                 q = a + b
+                if p <= 1 or q <= 1:
+                    raise ValueError("未找到有效因子")
                 return p, q
             a += 1
+        raise ValueError("超过最大迭代次数，未找到可行分解")
 
     # -------------------- Hash工具 --------------------
     def compute_hashes(self):
